@@ -161,6 +161,11 @@ terraform() {
     "$tf_image" "$@"
 }
 
+dush() {
+  local dir="${1:-.}"
+  du -sh "$dir"/*(D) | sort -h
+}
+
 # Based on command
 # podman run --rm -ti -v /home/tiago:/workspace -w /workspace -v /home/tiago/.aws:/root/.aws:ro -e AWS_PROFILE=default docker.io/hashicorp/terraform:latest plan
 #
