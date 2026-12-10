@@ -25,12 +25,13 @@ dotfiles/
 │   ├── .tmux.conf
 │   └── .tmux/
 │       ├── scripts/
-│       │   ├── sysmon.sh       # medidores de CPU e memória do status line
+│       │   ├── sysmon.sh       # medidores de CPU, memória e disco do status line
 │       │   ├── clip.sh         # copiar seleção para o clipboard (Wayland/X11/macOS)
 │       │   └── validate-tmux.sh # valida o ~/.tmux.conf e o que ele referencia
 │       └── status/
 │           ├── cpu.conf        # módulo catppuccin de CPU
-│           └── ram.conf        # módulo catppuccin de memória
+│           ├── ram.conf        # módulo catppuccin de memória
+│           └── disk.conf       # módulo catppuccin de disco
 ├── vim/                    # Vim → ~/.vimrc
 │   └── .vimrc
 ├── zsh/                    # Zsh → ~/.zshrc e ~/.p10k.zsh
@@ -131,13 +132,35 @@ do repositório):
 chmod +x ~/.tmux/scripts/sysmon.sh
 
 # Testar os valores sem abrir o tmux
-~/.tmux/scripts/sysmon.sh cpu    # ex: 14%
-~/.tmux/scripts/sysmon.sh mem    # ex: 52%
+~/.tmux/scripts/sysmon.sh cpu         # ex: 14%
+~/.tmux/scripts/sysmon.sh mem         # ex: 52%
+~/.tmux/scripts/sysmon.sh disk /      # ex: 75%
 ```
 
-A CPU é a média do intervalo de atualização da barra (`status-interval`), e a
-memória é `MemTotal - MemAvailable` (cache de página não conta como uso). O valor
-fica na cor `peach` a partir de 60% e `red` a partir de 85%.
+A barra mostra três medidores, cada um com o nome do recurso no lugar do ícone
+(a fonte do terminal pode não ter os glifos do Nerd Font):
+
+```
+CPU 14%   RAM 52%   DISCO 75%
+```
+
+- CPU: média do intervalo de atualização da barra (`status-interval`)
+- memória: `MemTotal - MemAvailable`, então cache de página não conta como uso
+- disco: `df` do caminho em `@sysmon_disk_path` (padrão `/`)
+
+Os valores ficam `peach` a partir de 60% (80% no disco) e `red` a partir de 85%
+(90% no disco). Tudo é ajustável no `~/.tmux.conf`:
+
+```tmux
+set -g @sysmon_cpu_label "CPU"        # rótulo de cada medidor
+set -g @sysmon_ram_label "RAM"
+set -g @sysmon_disk_label "DISCO"
+set -g @sysmon_disk_path "/"          # qualquer caminho ou ponto de montagem
+```
+
+Para monitorar um segundo disco, copie `~/.tmux/status/disk.conf` para
+`~/.tmux/status/home.conf`, troque `MODULE_NAME="disk"` por `"home"`, ajuste
+`@sysmon_disk_path` e acrescente `#{E:@catppuccin_status_home}` ao `status-right`.
 
 ### Tmux - Validar a configuração
 

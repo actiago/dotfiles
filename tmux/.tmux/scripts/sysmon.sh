@@ -1,23 +1,23 @@
 #!/usr/bin/env bash
 #
-# sysmon.sh - CPU and memory usage for the tmux status line.
+# sysmon.sh - CPU, memory and disk usage for the tmux status line.
 #
-#   sysmon.sh cpu [normal_fg] [warn_fg] [crit_fg]
-#   sysmon.sh mem [normal_fg] [warn_fg] [crit_fg]
+#   sysmon.sh cpu  [normal_fg] [warn_fg] [crit_fg]
+#   sysmon.sh mem  [normal_fg] [warn_fg] [crit_fg]
+#   sysmon.sh disk <path|mountpoint> [normal_fg] [warn_fg] [crit_fg]
 #
 # Prints "NN%" for the requested meter. When the colours are given the value is
-# wrapped in tmux style sequences: it switches to `warn_fg` at 60% and `crit_fg`
-# at 85%, then back to `normal_fg` so the surrounding status module keeps its
-# own colours.
+# wrapped in tmux style sequences, then returned to `normal_fg` so the
+# surrounding status module keeps its own colours.
 #
-# On Linux the numbers come from /proc/stat and /proc/meminfo. CPU usage is the
-# delta between two samples, so the value covers the whole status refresh
+# Thresholds: cpu and memory turn `warn_fg` at 60% and `crit_fg` at 85%; disks
+# turn at 80% and 90% (a full disk is a problem earlier than a busy cpu).
+#
+# Sources: on Linux /proc/stat and /proc/meminfo, plus df(1) for disks. CPU usage
+# is the delta between two samples, so the value covers the whole status refresh
 # interval (set -g status-interval) instead of being a single snapshot.
 
 set -u
-
-warn_threshold=60
-crit_threshold=85
 
 # State file for the previous cpu sample: the default runtime dir, or a
 # per-user temp dir when that one is not writable (empty means "no cache", the
@@ -125,15 +125,30 @@ mem_value() {
   esac
 }
 
+# --- disk --------------------------------------------------------------------
+
+# Used percentage of the filesystem holding <path>. `df -P` keeps the POSIX
+# column layout (one line per filesystem, capacity always in column 5) whatever
+# the device name looks like.
+disk_value() {
+  local path="${1:-/}"
+  [ -e "$path" ] || path="$(dirname "$path")"
+
+  df -P "$path" 2>/dev/null |
+    awk 'NR == 2 { gsub(/%/, "", $5); printf "%d", $5 }'
+}
+
 # --- output ------------------------------------------------------------------
 
+# emit <value> [normal_fg] [warn_fg] [crit_fg] <warn_at> <crit_at>
 emit() {
   local value="$1" normal="${2:-}" warn="${3:-}" crit="${4:-}" color=""
+  local warn_at="${5:-0}" crit_at="${6:-0}"
 
   if [ -n "$value" ]; then
-    if [ -n "$crit" ] && [ "$value" -ge "$crit_threshold" ]; then
+    if [ -n "$crit" ] && [ "$value" -ge "$crit_at" ]; then
       color="$crit"
-    elif [ -n "$warn" ] && [ "$value" -ge "$warn_threshold" ]; then
+    elif [ -n "$warn" ] && [ "$value" -ge "$warn_at" ]; then
       color="$warn"
     else
       color="$normal"
@@ -149,10 +164,11 @@ emit() {
 }
 
 case "${1:-}" in
-cpu) emit "$(cpu_value)" "${2:-}" "${3:-}" "${4:-}" ;;
-mem | ram) emit "$(mem_value)" "${2:-}" "${3:-}" "${4:-}" ;;
+cpu) emit "$(cpu_value)" "${2:-}" "${3:-}" "${4:-}" 60 85 ;;
+mem | ram) emit "$(mem_value)" "${2:-}" "${3:-}" "${4:-}" 60 85 ;;
+disk) emit "$(disk_value "${2:-/}")" "${3:-}" "${4:-}" "${5:-}" 80 90 ;;
 *)
-  echo "usage: ${0##*/} {cpu|mem} [normal_fg] [warn_fg] [crit_fg]" >&2
+  echo "usage: ${0##*/} {cpu|mem|disk} [path] [normal_fg] [warn_fg] [crit_fg]" >&2
   exit 2
   ;;
 esac

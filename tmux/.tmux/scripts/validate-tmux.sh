@@ -93,6 +93,7 @@ check_file "$plugin_dir/tmux/catppuccin.tmux" "catppuccin (script de entrada)" x
 check_file "$plugin_dir/tmux/utils/status_module.conf" "catppuccin (builder de módulos)"
 check_file "$HOME/.tmux/status/cpu.conf" "módulo de CPU"
 check_file "$HOME/.tmux/status/ram.conf" "módulo de memória"
+check_file "$HOME/.tmux/status/disk.conf" "módulo de disco"
 check_file "$HOME/.tmux/scripts/sysmon.sh" "medidores (sysmon.sh)" x
 check_file "$HOME/.tmux/scripts/clip.sh" "clipboard (clip.sh)" x
 
@@ -128,7 +129,7 @@ for opt in @thm_bg @catppuccin_status_left_separator @catppuccin_status_applicat
   fi
 done
 
-for module in cpu ram; do
+for module in cpu ram disk; do
   frame="$(tmux -L "$socket" show-options -gqv "@catppuccin_status_$module" 2>/dev/null)"
   text="$(tmux -L "$socket" show-options -gqv "@catppuccin_${module}_text" 2>/dev/null)"
   case "$text" in
@@ -137,17 +138,25 @@ for module in cpu ram; do
   *) maybe "módulo $module existe mas não usa sysmon.sh: $text" ;;
   esac
   case "$frame" in
-  *cpu_fg_color*|*ram_fg_color*)
-    bad "módulo $module ainda referencia #{cpu_fg_color}/#{ram_fg_color} (dependência do plugin tmux-cpu)"
+  *cpu_fg_color*|*ram_fg_color*|*disk_fg_color*)
+    bad "módulo $module ainda referencia #{...fg_color} (dependência do plugin tmux-cpu)"
     ;;
   ''|*sysmon*|*'@thm_'*)
     if [ -n "$frame" ]; then pass "moldura do módulo $module construída pelo catppuccin"; fi
     ;;
   esac
+
+  # rótulo: sem ele os números não se distinguem entre si
+  label="$(tmux -L "$socket" show-options -gqv "@sysmon_${module}_label" 2>/dev/null)"
+  if [ -n "$label" ]; then
+    pass "rótulo do módulo $module: '$label'"
+  else
+    maybe "módulo $module sem rótulo (@sysmon_${module}_label vazio): só o ícone identifica o recurso"
+  fi
 done
 
 right="$(tmux -L "$socket" show-options -gqv status-right 2>/dev/null)"
-for want in cpu ram session; do
+for want in cpu ram disk session; do
   case "$right" in
   *"@catppuccin_status_$want"*) pass "status-right inclui $want" ;;
   *) bad "status-right não inclui o módulo $want" ;;
@@ -159,6 +168,8 @@ esac
 
 # --- 5. os comandos dos medidores respondem -----------------------------------
 
+disk_path="$(tmux -L "$socket" show-options -gqv @sysmon_disk_path 2>/dev/null)"
+disk_path="${disk_path:-/}"
 if [ -x "$HOME/.tmux/scripts/sysmon.sh" ]; then
   for meter in cpu mem; do
     value="$("$HOME/.tmux/scripts/sysmon.sh" "$meter" 2>&1)"
@@ -167,6 +178,11 @@ if [ -x "$HOME/.tmux/scripts/sysmon.sh" ]; then
     *) bad "sysmon.sh $meter não devolveu percentual: [$value]" ;;
     esac
   done
+  value="$("$HOME/.tmux/scripts/sysmon.sh" disk "$disk_path" 2>&1)"
+  case "$value" in
+  *%*) pass "sysmon.sh disk $disk_path -> $value" ;;
+  *) bad "sysmon.sh disk $disk_path não devolveu percentual: [$value]" ;;
+  esac
 fi
 
 # --- 6. ambiente: binários e terminfo -----------------------------------------

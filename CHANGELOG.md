@@ -9,12 +9,15 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Adicionado
 
-- `tmux/.tmux/scripts/sysmon.sh` — medidores de CPU e memória do status line, lendo `/proc/stat` e `/proc/meminfo` (com fallback para `free` e, em macOS, `top`/`vm_stat`)
-- `tmux/.tmux/scripts/validate-tmux.sh` — valida o `~/.tmux.conf` num servidor descartável: parse, versão do tmux, `@plugin`/TPM, caminhos, tema aplicado, módulos de CPU/memória, terminfo, backend de clipboard e key bindings
+- `tmux/.tmux/scripts/sysmon.sh` — medidores de CPU, memória e disco do status line, lendo `/proc/stat`, `/proc/meminfo` e `df` (com fallback para `free` e, em macOS, `top`/`vm_stat`)
+- `tmux/.tmux/scripts/validate-tmux.sh` — valida o `~/.tmux.conf` num servidor descartável: parse, versão do tmux, `@plugin`/TPM, caminhos, tema aplicado, módulos de CPU/memória/disco e seus rótulos, terminfo, backend de clipboard e key bindings
 - `tmux/.tmux/scripts/clip.sh` — copia para o clipboard escolhendo o backend (wl-copy/xsel/xclip/pbcopy)
 - `tmux/.tmux/status/cpu.conf` — módulo catppuccin de CPU baseado no `sysmon.sh`
 - `tmux/.tmux/status/ram.conf` — módulo catppuccin de memória (a catppuccin não traz um)
+- `tmux/.tmux/status/disk.conf` — módulo catppuccin de espaço em disco (`df` de `@sysmon_disk_path`, padrão `/`)
+- rótulos `CPU` / `RAM` / `DISCO` no lugar dos ícones (`@sysmon_*_label`), já que sem eles não dá para saber qual número é qual
 - `install.sh`: roda o validador do tmux ao instalar o pacote `tmux` (sem interromper a instalação)
+- validador cobre o módulo de disco e os rótulos dos três medidores
 - README.md: seções de validação e de copiar do copy-mode
 
 ### Corrigido
@@ -25,7 +28,7 @@ e este projeto adere ao [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Alterado
 
-- `tmux/.tmux.conf`: status line mostra `aplicação │ CPU │ memória │ sessão`; valores ficam em `peach` a partir de 60% e `red` a partir de 85%
+- `tmux/.tmux.conf`: status line mostra `aplicação │ CPU │ RAM │ DISCO │ sessão`; valores ficam em `peach` a partir de 60% (80% no disco) e `red` a partir de 85% (90% no disco)
 - `tmux/.tmux.conf`: removidos `setw -q -g utf8 on` (opção inexistente no tmux 3.x, ignorada em silêncio) e o `run` do `catppuccin.tmux` (o TPM já carrega o plugin pelos `@plugin`, então era carregado duas vezes)
 - `tmux/.tmux.conf`: removida a linha comentada `run '~/.tmux/plugins/tmux-cpu/cpu.tmux'`, que não é mais necessária
 - `VERSION`: atualizado de `1.2.0` para `1.3.0`
