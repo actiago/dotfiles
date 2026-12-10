@@ -21,8 +21,16 @@ dotfiles/
 │   └── .config/
 │       └── nvim/
 │           └── init.vim
-├── tmux/                   # Tmux → ~/.tmux.conf
-│   └── .tmux.conf
+├── tmux/                   # Tmux → ~/.tmux.conf, ~/.tmux/status/, ~/.tmux/scripts/
+│   ├── .tmux.conf
+│   └── .tmux/
+│       ├── scripts/
+│       │   ├── sysmon.sh       # medidores de CPU e memória do status line
+│       │   ├── clip.sh         # copiar seleção para o clipboard (Wayland/X11/macOS)
+│       │   └── validate-tmux.sh # valida o ~/.tmux.conf e o que ele referencia
+│       └── status/
+│           ├── cpu.conf        # módulo catppuccin de CPU
+│           └── ram.conf        # módulo catppuccin de memória
 ├── vim/                    # Vim → ~/.vimrc
 │   └── .vimrc
 ├── zsh/                    # Zsh → ~/.zshrc e ~/.p10k.zsh
@@ -113,6 +121,51 @@ git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
 # 2. Instalar os plugins (dentro do tmux, pressione)
 #    Prefix + I  (Ctrl-b seguido de Shift+i)
 ```
+
+Os medidores de CPU e memória da barra de status **não** dependem do plugin
+`tmux-cpu`: os números vêm de `~/.tmux/scripts/sysmon.sh`, instalado junto com o
+pacote `tmux`. O script precisa do bit de execução (o Stow preserva as permissões
+do repositório):
+
+```bash
+chmod +x ~/.tmux/scripts/sysmon.sh
+
+# Testar os valores sem abrir o tmux
+~/.tmux/scripts/sysmon.sh cpu    # ex: 14%
+~/.tmux/scripts/sysmon.sh mem    # ex: 52%
+```
+
+A CPU é a média do intervalo de atualização da barra (`status-interval`), e a
+memória é `MemTotal - MemAvailable` (cache de página não conta como uso). O valor
+fica na cor `peach` a partir de 60% e `red` a partir de 85%.
+
+### Tmux - Validar a configuração
+
+O pacote `tmux` traz um validador que sobe um servidor tmux descartável (em socket
+próprio, sem tocar em sessões abertas) e confere o que o config precisa para
+funcionar de fato:
+
+```bash
+# pela cópia instalada
+~/.tmux/scripts/validate-tmux.sh
+
+# ou direto do repositório
+./tmux/.tmux/scripts/validate-tmux.sh
+```
+
+Ele verifica: parse do config sem erros, versão do tmux (>= 3.2), TPM e plugins
+declarados com `@plugin`, caminhos dos módulos e scripts, se o tema catppuccin
+foi realmente aplicado, se os módulos de CPU/memória usam o `sysmon.sh` e devolvem
+valor, terminfo do `default-terminal`, backend de clipboard da sessão (Wayland vs
+X11) e os key bindings do config. Sai com código 1 se algo falhar — o `install.sh`
+roda essa validação ao instalar o pacote `tmux`.
+
+### Tmux - Copiar do copy-mode
+
+`y` (e o fim de um arrasto com o mouse) copiam usando `~/.tmux/scripts/clip.sh`,
+que escolhe o backend disponível: `wl-copy` em Wayland, `xsel`/`xclip` em X11,
+`pbcopy` no macOS. Antes o bind chamava `xsel` direto, o que não funciona numa
+sessão Wayland.
 
 ### Zsh - Powerlevel10k
 

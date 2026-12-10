@@ -5,6 +5,31 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-09
+
+### Adicionado
+
+- `tmux/.tmux/scripts/sysmon.sh` — medidores de CPU e memória do status line, lendo `/proc/stat` e `/proc/meminfo` (com fallback para `free` e, em macOS, `top`/`vm_stat`)
+- `tmux/.tmux/scripts/validate-tmux.sh` — valida o `~/.tmux.conf` num servidor descartável: parse, versão do tmux, `@plugin`/TPM, caminhos, tema aplicado, módulos de CPU/memória, terminfo, backend de clipboard e key bindings
+- `tmux/.tmux/scripts/clip.sh` — copia para o clipboard escolhendo o backend (wl-copy/xsel/xclip/pbcopy)
+- `tmux/.tmux/status/cpu.conf` — módulo catppuccin de CPU baseado no `sysmon.sh`
+- `tmux/.tmux/status/ram.conf` — módulo catppuccin de memória (a catppuccin não traz um)
+- `install.sh`: roda o validador do tmux ao instalar o pacote `tmux` (sem interromper a instalação)
+- README.md: seções de validação e de copiar do copy-mode
+
+### Corrigido
+
+- `tmux/.tmux.conf`: o módulo `#{E:@catppuccin_status_cpu}` aparecia vazio e com cores quebradas — ele renderiza `#{cpu_percentage}`/`#{cpu_fg_color}`, variáveis que só existem com o plugin `tmux-cpu`, que não está instalado
+- `tmux/.tmux.conf`: `status-right` passou a ser montado sem `-F` nos módulos que usam `#()`, pois a expansão no momento do `set` transformava o comando em string vazia
+- `tmux/.tmux.conf`: `y` e o fim do arrasto no copy-mode chamavam `xsel`, que não funciona numa sessão Wayland; agora usam o `clip.sh`
+
+### Alterado
+
+- `tmux/.tmux.conf`: status line mostra `aplicação │ CPU │ memória │ sessão`; valores ficam em `peach` a partir de 60% e `red` a partir de 85%
+- `tmux/.tmux.conf`: removidos `setw -q -g utf8 on` (opção inexistente no tmux 3.x, ignorada em silêncio) e o `run` do `catppuccin.tmux` (o TPM já carrega o plugin pelos `@plugin`, então era carregado duas vezes)
+- `tmux/.tmux.conf`: removida a linha comentada `run '~/.tmux/plugins/tmux-cpu/cpu.tmux'`, que não é mais necessária
+- `VERSION`: atualizado de `1.2.0` para `1.3.0`
+
 ## [1.2.0] - 2026-07-22
 
 ### Adicionado
