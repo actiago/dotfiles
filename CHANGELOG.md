@@ -5,6 +5,16 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/),
 e este projeto adere ao [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.1] - 2026-12-09
+
+### Corrigido
+
+- `nvim/.config/nvim/init.vim`: o `colorscheme catppuccin-mocha` quebrava o Neovim ao abrir com `E5113: attempt to call field 'iter' (a nil value)` em `catppuccin/lib/detect_integrations.lua` — a catppuccin 2.x (branch `main`) passou a usar `vim.iter()`, que só existe no Neovim 0.10+, e o Neovim do Zorin é 0.9.5. O plugin agora está fixado na tag `v1.9.0` (última 1.x), então `:PlugInstall`/`:PlugUpdate` continuam funcionando sem reintroduzir o erro
+
+### Alterado
+
+- `VERSION`: atualizado de `1.3.0` para `1.3.1`
+
 ## [1.3.0] - 2026-12-09
 
 ### Adicionado

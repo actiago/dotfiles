@@ -70,7 +70,9 @@ Plug 'ekalinin/dockerfile.vim'    " Dockerfile
 " =========================
 " Tema - Catppuccin
 " =========================
-Plug 'catppuccin/nvim', { 'as': 'catppuccin' }
+" A catppuccin 2.x usa vim.iter(), que só existe no Neovim >= 0.10;
+" por isso fica fixada na última versão 1.x (compatível com o Neovim 0.9.5 do Zorin).
+Plug 'catppuccin/nvim', { 'as': 'catppuccin', 'tag': 'v1.9.0' }
 
 " =========================
 call plug#end()

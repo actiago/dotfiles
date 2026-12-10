@@ -220,6 +220,12 @@ sh -c 'curl -fLo "${XDG_DATA_HOME:-$HOME/.local/share}"/nvim/site/autoload/plug.
 #    :PlugInstall
 ```
 
+> A catppuccin está fixada na tag `v1.9.0`: a versão 2.x (branch `main`) usa
+> `vim.iter()`, que só existe no Neovim 0.10+, enquanto o Neovim do Zorin é
+> 0.9.5 — sem o pin, o `colorscheme catppuccin-mocha` quebra o editor com
+> `E5113: attempt to call field 'iter'`. Depois de atualizar o Neovim para
+> 0.10+, basta remover `'tag': 'v1.9.0'` da linha do `Plug`.
+
 ## Requisitos
 
 ### Linux
